@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BGS Core - Elements of Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #060a14;
+            --surface: #0d1526;
+            --surface2: #131d33;
+            --border: rgba(99, 179, 237, 0.15);
+            --blue: #3b82f6;
+            --blue-light: #60a5fa;
+            --green: #22c55e;
+            --red: #ef4444;
+            --yellow: #f59e0b;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Starfield */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.4) 0%, transparent 100%),
+                radial-gradient(1px 1px at 50% 70%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1px 1px at 80% 20%, rgba(255,255,255,0.4) 0%, transparent 100%),
+                radial-gradient(1px 1px at 10% 90%, rgba(255,255,255,0.2) 0%, transparent 100%),
+                radial-gradient(1px 1px at 70% 50%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(2px 2px at 35% 60%, rgba(99,179,237,0.3) 0%, transparent 100%),
+                radial-gradient(2px 2px at 65% 15%, rgba(99,179,237,0.2) 0%, transparent 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .glow-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .glow-orb-1 { width: 400px; height: 400px; background: rgba(59, 130, 246, 0.12); top: -100px; right: -100px; }
+        .glow-orb-2 { width: 300px; height: 300px; background: rgba(99, 102, 241, 0.1); bottom: 10%; left: -80px; }
+
+        /* ── LAYOUT ─────────────────────────────────────────── */
+        .container { max-width: 860px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 1; }
+
+        /* ── SCREENS ─────────────────────────────────────────── */
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        /* ── START SCREEN ────────────────────────────────────── */
+        #start-screen {
+            min-height: 100vh;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 60px 20px;
+        }
+        #start-screen.active { display: flex; }
+
+        .logo-icon {
+            width: 72px; height: 72px;
+            background: linear-gradient(135deg, #1e40af, #3b82f6);
+            border-radius: 20px;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 24px;
+            box-shadow: 0 0 40px rgba(59,130,246,0.4);
+        }
+
+        h1.brand { font-family: 'Syne', sans-serif; font-size: clamp(3rem, 8vw, 5rem); font-weight: 800; letter-spacing: -2px; line-height: 1; background: linear-gradient(135deg, #fff 0%, #93c5fd 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 8px; }
+        h2.subtitle { font-family: 'Syne', sans-serif; font-size: clamp(1rem, 3vw, 1.4rem); font-weight: 700; color: var(--blue-light); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 6px; }
+        .dept-tag { font-size: 0.8rem; color: var(--muted); letter-spacing: 4px; text-transform: uppercase; margin-bottom: 48px; }
+
+        .stats-row {
+            display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;
+            margin-bottom: 48px;
+        }
+        .stat-chip {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px 24px;
+            text-align: center;
+        }
+        .stat-chip .val { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800; color: var(--blue-light); }
+        .stat-chip .lbl { font-size: 0.7rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+
+        .start-btn {
+            padding: 16px 48px;
+            background: var(--blue);
+            color: #fff;
+            font-family: 'Syne', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 0 30px rgba(59,130,246,0.4);
+        }
+        .start-btn:hover { background: var(--blue-light); transform: translateY(-2px); box-shadow: 0 0 40px rgba(59,130,246,0.6); }
+
+        /* ── QUIZ SCREEN ─────────────────────────────────────── */
+        #quiz-screen {
+            min-height: 100vh;
+            display: none;
+            padding: 30px 0 80px;
+        }
+        #quiz-screen.active { display: block; }
+
+        .quiz-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(6, 10, 20, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 0;
+            margin-bottom: 32px;
+        }
+
+        .quiz-header-inner {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .hd-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--blue-light); white-space: nowrap; }
+        .hd-progress-wrap { flex: 1; max-width: 400px; }
+        .hd-progress-label { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; }
+        .progress-track { height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--blue), var(--blue-light)); border-radius: 99px; transition: width 0.4s ease; }
+
+        .timer-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 6px 14px;
+            text-align: center;
+            min-width: 80px;
+        }
+        .timer-label { font-size: 0.6rem; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+        .timer-val { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--yellow); font-variant-numeric: tabular-nums; }
+
+        /* Question card */
+        .question-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 28px;
+            margin-bottom: 16px;
+            transition: border-color 0.3s;
+        }
+        .question-card.answered-correct { border-color: rgba(34,197,94,0.4); }
+        .question-card.answered-wrong { border-color: rgba(239,68,68,0.3); }
+
+        .q-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .q-num {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--blue-light);
+            background: rgba(59,130,246,0.1);
+            border: 1px solid rgba(59,130,246,0.2);
+            border-radius: 6px;
+            padding: 3px 8px;
+        }
+        .q-badge {
+            font-size: 0.7rem;
+            font-weight: 600;
+            border-radius: 6px;
+            padding: 3px 8px;
+        }
+        .q-badge.correct { background: rgba(34,197,94,0.15); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+        .q-badge.wrong { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+
+        .q-text {
+            font-size: 1rem;
+            font-weight: 500;
+            line-height: 1.6;
+            margin-bottom: 18px;
+        }
+
+        .options-grid { display: flex; flex-direction: column; gap: 10px; }
+
+        .opt-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 12px;
+            color: var(--text);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .opt-btn:hover:not(:disabled) { background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.3); transform: translateX(4px); }
+        .opt-btn:disabled { cursor: default; }
+
+        .opt-letter {
+            width: 28px; height: 28px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Syne', sans-serif;
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        /* States */
+        .opt-btn.selected { background: rgba(59,130,246,0.15); border-color: var(--blue); }
+        .opt-btn.selected .opt-letter { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+        .opt-btn.correct-ans { background: rgba(34,197,94,0.12); border-color: rgba(34,197,94,0.5); }
+        .opt-btn.correct-ans .opt-letter { background: var(--green); border-color: var(--green); color: #fff; }
+
+        .opt-btn.wrong-ans { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.4); }
+        .opt-btn.wrong-ans .opt-letter { background: var(--red); border-color: var(--red); color: #fff; }
+
+        /* Feedback message */
+        .feedback-msg {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .feedback-msg.show { display: flex; }
+        .feedback-msg.correct { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.25); color: var(--green); }
+        .feedback-msg.wrong { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); color: var(--red); }
+
+        /* ── FLOATING SUBMIT BAR ─────────────────────────────── */
+        .submit-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(6,10,20,0.9);
+            backdrop-filter: blur(12px);
+            border-top: 1px solid var(--border);
+            padding: 16px 20px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            z-index: 20;
+        }
+        .submit-bar.show { display: flex; }
+        .submit-bar-info { font-size: 0.85rem; color: var(--muted); }
+        .submit-bar-info span { color: var(--blue-light); font-weight: 700; }
+
+        .submit-btn {
+            padding: 12px 36px;
+            background: var(--green);
+            color: #fff;
+            font-family: 'Syne', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 0 20px rgba(34,197,94,0.3);
+        }
+        .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(34,197,94,0.5); }
+        .submit-btn:disabled { background: #374151; color: #6b7280; cursor: not-allowed; box-shadow: none; transform: none; }
+
+        /* ── RESULT SCREEN ───────────────────────────────────── */
+        #result-screen {
+            min-height: 100vh;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            text-align: center;
+        }
+        #result-screen.active { display: flex; }
+
+        .result-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 28px;
+            padding: 48px 40px;
+            max-width: 480px;
+            width: 100%;
+        }
+
+        .result-icon { font-size: 4rem; margin-bottom: 16px; display: block; animation: bounce 1s infinite; }
+        @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+        .result-title { font-family: 'Syne', sans-serif; font-size: 2.2rem; font-weight: 800; margin-bottom: 8px; }
+        .result-msg { color: var(--muted); font-size: 1rem; margin-bottom: 32px; }
+
+        .score-ring-wrap { margin: 0 auto 32px; width: 140px; height: 140px; position: relative; }
+        .score-ring-svg { width: 140px; height: 140px; transform: rotate(-90deg); }
+        .score-ring-bg { fill: none; stroke: var(--surface2); stroke-width: 10; }
+        .score-ring-fill { fill: none; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 1.5s cubic-bezier(0.4,0,0.2,1); }
+        .score-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .score-pct { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; }
+        .score-frac { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+        .result-stats { display: flex; gap: 12px; margin-bottom: 28px; }
+        .rs-chip { flex: 1; background: var(--surface2); border-radius: 12px; padding: 14px; }
+        .rs-chip .rv { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; }
+        .rs-chip .rl { font-size: 0.7rem; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-top: 2px; }
+        .rv.green { color: var(--green); }
+        .rv.red { color: var(--red); }
+        .rv.yellow { color: var(--yellow); }
+
+        .retry-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--blue);
+            color: #fff;
+            font-family: 'Syne', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .retry-btn:hover { background: var(--blue-light); transform: translateY(-2px); }
+
+        #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 50; }
+
+        /* Scroll to top btn */
+        .scroll-top {
+            position: fixed; bottom: 90px; right: 20px;
+            width: 44px; height: 44px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            color: var(--muted);
+            font-size: 1rem;
+            transition: all 0.2s;
+            z-index: 15;
+        }
+        .scroll-top:hover { color: var(--text); border-color: var(--blue); }
+
+        @media (max-width: 600px) {
+            .quiz-header-inner { flex-wrap: wrap; }
+            .hd-progress-wrap { order: 3; width: 100%; max-width: 100%; }
+            .result-card { padding: 32px 24px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="glow-orb glow-orb-1"></div>
+<div class="glow-orb glow-orb-2"></div>
+<canvas id="confetti-canvas"></canvas>
+
+<!-- ══ START SCREEN ══════════════════════════════════════════ -->
+<div id="start-screen" class="screen active">
+    <div class="container">
+        <div class="logo-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+        </div>
+        <h1 class="brand">BGS Core</h1>
+        <h2 class="subtitle">Elements of Management</h2>
+        <p class="dept-tag">Marketing · 100 Level</p>
+
+        <div class="stats-row">
+            <div class="stat-chip">
+                <div class="val">100</div>
+                <div class="lbl">Questions</div>
+            </div>
+            <div class="stat-chip">
+                <div class="val">Ch.1</div>
+                <div class="lbl">Chapter</div>
+            </div>
+            <div class="stat-chip">
+                <div class="val">60%</div>
+                <div class="lbl">Pass Mark</div>
+            </div>
+        </div>
+
+        <button class="start-btn" onclick="quiz.start()">
+            Begin Quiz →
+        </button>
+    </div>
+</div>
+
+<!-- ══ QUIZ SCREEN ════════════════════════════════════════════ -->
+<div id="quiz-screen" class="screen">
+    <div class="quiz-header">
+        <div class="quiz-header-inner">
+            <div class="hd-title">BGS Core</div>
+            <div class="hd-progress-wrap">
+                <div class="hd-progress-label">
+                    <span>Progress</span>
+                    <span id="hd-answered">0 / 100 answered</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+                </div>
+            </div>
+            <div class="timer-box">
+                <div class="timer-label">Time</div>
+                <div class="timer-val" id="timer-val">00:00</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container" id="questions-container"></div>
+</div>
+
+<!-- ══ RESULT SCREEN ══════════════════════════════════════════ -->
+<div id="result-screen" class="screen">
+    <div class="result-card">
+        <span class="result-icon" id="r-icon">🏆</span>
+        <div class="result-title" id="r-title">Quiz Complete!</div>
+        <div class="result-msg" id="r-msg">Here's how you performed.</div>
+
+        <div class="score-ring-wrap">
+            <svg class="score-ring-svg" viewBox="0 0 140 140">
+                <circle class="score-ring-bg" cx="70" cy="70" r="60"></circle>
+                <circle class="score-ring-fill" id="ring-fill" cx="70" cy="70" r="60"
+                    stroke-dasharray="376.99"
+                    stroke-dashoffset="376.99"
+                    stroke="var(--blue)"></circle>
+            </svg>
+            <div class="score-center">
+                <div class="score-pct" id="r-pct">0%</div>
+                <div class="score-frac" id="r-frac">0/100</div>
+            </div>
+        </div>
+
+        <div class="result-stats">
+            <div class="rs-chip">
+                <div class="rv green" id="r-correct">0</div>
+                <div class="rl">Correct</div>
+            </div>
+            <div class="rs-chip">
+                <div class="rv red" id="r-wrong">0</div>
+                <div class="rl">Wrong</div>
+            </div>
+            <div class="rs-chip">
+                <div class="rv yellow" id="r-time">00:00</div>
+                <div class="rl">Time</div>
+            </div>
+        </div>
+
+        <button class="retry-btn" onclick="quiz.restart()">↺ Try Again</button>
+    </div>
+</div>
+
+<!-- ══ FLOATING SUBMIT BAR ════════════════════════════════════ -->
+<div class="submit-bar show" id="submit-bar">
+    <div class="submit-bar-info"><span id="bar-answered">0</span> / 100 answered</div>
+    <button class="submit-btn" id="submit-btn" onclick="quiz.submit()" disabled>Submit Quiz</button>
+</div>
+
+<div class="scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top">↑</div>
+
+<script>
+const ALL_QUESTIONS = [
+    {"q": "According to the text, management exists within the context of what?", "options": ["Organizations", "Societies", "Governments", "Institutions"], "correct": 0},
+    {"q": "What is described as 'an exercise on how best to achieve organizational goals and objectives'?", "options": ["Leadership", "Management", "Organization", "Administration"], "correct": 1},
+    {"q": "Through what means is management done according to the text?", "options": ["Effective and efficient use of organizational resources", "Command and control", "Delegation only", "Financial management only"], "correct": 0},
+    {"q": "What are the 4Ms mentioned in the text?", "options": ["Man, Machine, Money, Materials", "Man, Method, Money, Market", "Management, Money, Materials, Marketing", "Man, Machine, Method, Money"], "correct": 0},
+    {"q": "What is added to the 4Ms to make it more comprehensive?", "options": ["Marketing", "Information", "Method", "Market"], "correct": 1},
+    {"q": "What does the text describe as 'the heart of both the organization and society'?", "options": ["Leadership", "Management", "Organization", "Government"], "correct": 1},
+    {"q": "According to Onwuchekwa (2002:8), organizations are described as what in modern society?", "options": ["Rare", "Ubiquitous", "Unnecessary", "Complex"], "correct": 1},
+    {"q": "What does 'ubiquitous' mean in the context of the text?", "options": ["Numerous, of different forms, scattered all over", "Rare and unique", "Large and powerful", "Small and local"], "correct": 0},
+    {"q": "In which traditional setting does the text mention organizations forming sub-structures?", "options": ["Yoruba", "Hausa", "Ibo (old Bende, Eastern Nigeria)", "Fulani"], "correct": 2},
+    {"q": "Every organization has what according to the text?", "options": ["A leader", "An objective", "A building", "A profit motive"], "correct": 1},
+    {"q": "Organizations are described as major what of any society?", "options": ["Problems", "Stakeholders", "Challenges", "Assets"], "correct": 1},
+    {"q": "Societies achieve their goals through what?", "options": ["Governments only", "Organizations", "Individuals", "Leaders"], "correct": 1},
+    {"q": "What is one meaning of organization as 'an enterprise itself'?", "options": ["A business entity", "A social group", "A government body", "A religious group"], "correct": 0},
+    {"q": "Organization can be defined as co-operation of how many persons?", "options": ["One or more", "Two or more", "Three or more", "Five or more"], "correct": 1},
+    {"q": "According to Koontz, O'Donnel and Weihrich, organization is any group working in what fashion?", "options": ["Random", "Predetermined", "Casual", "Flexible"], "correct": 1},
+    {"q": "In the context of this work, organizations refer to a group working in what form?", "options": ["Integrated form", "Separate form", "Competitive form", "Hierarchical form"], "correct": 0},
+    {"q": "According to Scott (1981), organizations could be open or what?", "options": ["Closed", "Public", "Private", "Global"], "correct": 0},
+    {"q": "Organizations could be rational, natural or what?", "options": ["Systematic", "Chaotic", "Flexible", "Rigid"], "correct": 0},
+    {"q": "What type of goals are achieved through organizations?", "options": ["Only economic goals", "Societal goals and objectives", "Only personal goals", "Only political goals"], "correct": 1},
+    {"q": "What could an organization be in the form of?", "options": ["Only business", "Business, church, club, political association, voluntary group", "Only government", "Only educational"], "correct": 1},
+    {"q": "Organizations are formed mainly to enable societies achieve their goals through what?", "options": ["Reduction of abilities", "Enlargement of abilities", "Limitation of resources", "Centralization of power"], "correct": 1},
+    {"q": "What does enlargement of abilities generally lead to?", "options": ["Generalization and isolation", "Specialization and exchange", "Competition and conflict", "Unity and uniformity"], "correct": 1},
+    {"q": "Which of the following is NOT a reason for forming organizations?", "options": ["Compress time for accomplishment", "Take advantage of wealth of knowledge", "Create social dissatisfaction", "Earn a living"], "correct": 2},
+    {"q": "Organizations help to compress time required for what?", "options": ["Relaxation", "Accomplishment of assignments/objectives/goals", "Socializing", "Traveling"], "correct": 1},
+    {"q": "Organizations allow people to take advantage of what?", "options": ["Wealth of money", "Wealth of knowledge of others", "Physical strength", "Political power"], "correct": 1},
+    {"q": "What type of satisfaction do organizations help drive?", "options": ["Economic satisfaction", "Social satisfaction", "Political satisfaction", "Personal satisfaction"], "correct": 1},
+    {"q": "Organizations are formed to earn what?", "options": ["A living", "A degree", "A title", "A position"], "correct": 0},
+    {"q": "Organizations are formed to render what to others?", "options": ["Services", "Goods only", "Commands", "Punishments"], "correct": 0},
+    {"q": "How many basic types of organizations are there generally speaking?", "options": ["Two", "Three", "Four", "Five"], "correct": 1},
+    {"q": "Which is NOT one of the three basic types of organizations?", "options": ["Formal and informal", "Primary and secondary", "Profit and non-profit", "Principal objectives based"], "correct": 2},
+    {"q": "What leads to specialization according to the text?", "options": ["Reduction of abilities", "Enlargement of abilities", "Limited resources", "Excessive regulation"], "correct": 1},
+    {"q": "What accompanies specialization when abilities are enlarged?", "options": ["Isolation", "Exchange", "Conflict", "Competition"], "correct": 1},
+    {"q": "The formation of organizations enables achievement of goals at what level?", "options": ["Individual only", "Societal", "Family only", "Tribal only"], "correct": 1},
+    {"q": "Organizations help pool what from different people?", "options": ["Money only", "Knowledge and abilities", "Physical strength only", "Political connections"], "correct": 1},
+    {"q": "The ability to accomplish objectives faster is achieved through what?", "options": ["Working alone", "Organizational time compression", "Reducing goals", "Eliminating resources"], "correct": 1},
+    {"q": "Formal organizations are described as what kind of frameworks?", "options": ["Unstructured", "Structured", "Flexible", "Random"], "correct": 1},
+    {"q": "In formal organizations, activities are coordinated towards what?", "options": ["Individual purposes", "Predetermined common purpose", "Random objectives", "Personal goals"], "correct": 1},
+    {"q": "How do members communicate in formal organizations?", "options": ["Secretly", "Freely", "Rarely", "Only through writing"], "correct": 1},
+    {"q": "In formal organizations, members act in what manner?", "options": ["Random", "Predetermined", "Casual", "Disorganized"], "correct": 1},
+    {"q": "What exists within laws in formal organizations?", "options": ["Restriction", "Freedom", "Chaos", "Anarchy"], "correct": 1},
+    {"q": "Is membership in formal organizations accidental?", "options": ["Yes", "No", "Sometimes", "Usually"], "correct": 1},
+    {"q": "How is membership in formal organizations described?", "options": ["Accidental and random", "Conscious and timed", "Forced and permanent", "Optional and temporary"], "correct": 1},
+    {"q": "What are well defined in formal organizations?", "options": ["Only rules", "Structures showing hierarchy of Authority and Responsibility", "Only buildings", "Only salaries"], "correct": 1},
+    {"q": "Are objectives in formal organizations explicit?", "options": ["Yes", "No", "Sometimes", "Rarely"], "correct": 0},
+    {"q": "How is organizational life described in formal organizations?", "options": ["Planned and durable", "Random and temporary", "Chaotic and short", "Flexible and changing"], "correct": 0},
+    {"q": "Are relationships and interactions documented in formal organizations?", "options": ["Yes", "No", "Sometimes", "Rarely"], "correct": 0},
+    {"q": "Which is an example of formal organization?", "options": ["Beer parlour group", "Federal Civil Service Commission", "Peer group", "Disco party"], "correct": 1},
+    {"q": "Which is an example of formal organization?", "options": ["Gaming team", "Nigerian Police", "Accident rescue team", "Dinner party"], "correct": 1},
+    {"q": "Which is an example of formal organization?", "options": ["Friendship group", "First Bank", "Social club", "Family gathering"], "correct": 1},
+    {"q": "Informal organizations are described as what kind of frameworks?", "options": ["Structured", "Unstructured", "Formal", "Official"], "correct": 1},
+    {"q": "What type of relationships do informal organizations house?", "options": ["Official and documented", "Unofficial and undocumented", "Legal and binding", "Permanent and fixed"], "correct": 1},
+    {"q": "Informal organizations exist out of need to accomplish what?", "options": ["Only organizational goals", "Individual or group needs", "Government objectives", "International standards"], "correct": 1},
+    {"q": "Who described informal organizations as inter-personal relationships within formal organizations?", "options": ["Koontz", "Herbert A. Simon", "Onuoha", "Scott"], "correct": 1},
+    {"q": "How are informal organizations organized?", "options": ["Tightly", "Loosely", "Hierarchically", "Systematically"], "correct": 1},
+    {"q": "Are informal organizations flexible?", "options": ["Yes", "No", "Sometimes", "Never"], "correct": 0},
+    {"q": "Are informal organizations well-defined?", "options": ["Yes", "No, they are ill-defined", "Sometimes", "Always"], "correct": 1},
+    {"q": "How is membership obtained in informal organizations?", "options": ["Only through application", "Spontaneously (consciously or unconsciously)", "Only by election", "Only by appointment"], "correct": 1},
+    {"q": "Which is an example of informal organization?", "options": ["Nigerian Army", "Accident rescue team", "High Court", "State Government"], "correct": 1},
+    {"q": "Which is an example of informal organization?", "options": ["First Bank", "Disco or dinner party", "Federal Civil Service", "Immigration Service"], "correct": 1},
+    {"q": "Which film is mentioned regarding informal organization influence?", "options": ["Living in Bondage", "Nollywood Dreams", "The Figurine", "October 1"], "correct": 0},
+    {"q": "According to Onuoha (1998:4), what do primary organizations claim?", "options": ["Absolute personal and emotional involvement", "Limited commitment", "Rational relationships", "Contractual obligations"], "correct": 0},
+    {"q": "What type of attachment do members have in primary organizations?", "options": ["Affectionate and emotional", "Professional only", "Casual", "Temporary"], "correct": 0},
+    {"q": "What type of relationships exist in primary organizations?", "options": ["Impersonal and formal", "Personal, direct, spontaneous, face-to-face", "Virtual and online", "Written only"], "correct": 1},
+    {"q": "What are primary organization relationships based on?", "options": ["Precisely defined objectives", "Mutual expectations", "Legal contracts", "Financial agreements"], "correct": 1},
+    {"q": "Which is an example of primary organization?", "options": ["Family members", "High Court", "Police Force", "Bank"], "correct": 0},
+    {"q": "Which is an example of primary organization?", "options": ["Immigration service", "Organizations espousing causes dear to members", "Customs", "Army"], "correct": 1},
+    {"q": "How are relationships in secondary organizations described?", "options": ["Emotional and personal", "Rational, contractual and intellectual", "Spontaneous and affectionate", "Face-to-face only"], "correct": 1},
+    {"q": "How do relationships appear in secondary organizations?", "options": ["Informal and personal", "Formal and impersonal", "Casual", "Friendly"], "correct": 1},
+    {"q": "What type of obligations are in secondary organizations?", "options": ["Implicit", "Clearly or explicitly defined", "Emotional", "Moral"], "correct": 1},
+    {"q": "How is members' involvement limited in secondary organizations?", "options": ["To specific roles", "To emotional attachment", "To family matters", "To personal interests"], "correct": 0},
+    {"q": "What type of commitment do students and employees give to secondary organizations?", "options": ["Absolute", "Limited", "Emotional", "Personal"], "correct": 1},
+    {"q": "Secondary organizations are characterized by what type of expectations?", "options": ["Mutual emotional expectations", "Contractual obligations", "Family ties", "Friendship bonds"], "correct": 1},
+    {"q": "Which is more likely to be a secondary organization?", "options": ["Family", "Employment organization", "Peer group", "Religious sect"], "correct": 1},
+    {"q": "Primary organizations involve what kind of dedication?", "options": ["Professional dedication with emotional attachment", "Only financial dedication", "Only time dedication", "No dedication"], "correct": 0},
+    {"q": "The distinction between primary and secondary is based on what?", "options": ["Size only", "Nature of relationships and involvement", "Location", "Age"], "correct": 1},
+    {"q": "How many types of organizations are listed under principal objectives classification?", "options": ["Five", "Six", "Seven", "Eight"], "correct": 2},
+    {"q": "Which is NOT listed under principal objectives classification?", "options": ["Religious organizations", "Government organizations", "Educational organizations", "Protective organizations"], "correct": 2},
+    {"q": "Which organizations attend to spiritual needs?", "options": ["Social organizations", "Religious organizations", "Government organizations", "Economic organizations"], "correct": 1},
+    {"q": "Which is an example of religious organization?", "options": ["Nigerian Police", "Presbyterian Church", "First Bank", "Army"], "correct": 1},
+    {"q": "Which is an example of religious organization?", "options": ["Customs", "Mosque", "High Court", "Fire Service"], "correct": 1},
+    {"q": "Which organizations are charged with responsibility of government in society?", "options": ["Social organizations", "Government organizations", "Religious organizations", "Protective organizations"], "correct": 1},
+    {"q": "Which is an example of government organization?", "options": ["Peer group", "Local government", "Social club", "Fraternity"], "correct": 1},
+    {"q": "Which is an example of government organization?", "options": ["Beer parlour", "Immigration services", "Disco", "Gaming team"], "correct": 1},
+    {"q": "What are major roles of government organizations?", "options": ["Only making laws", "Ensuring orderliness, smooth governance, welfare of citizens", "Only collecting taxes", "Only providing employment"], "correct": 1},
+    {"q": "Which organizations are charged with protection of citizens?", "options": ["Social organizations", "Protective organizations", "Religious organizations", "Economic organizations"], "correct": 1},
+    {"q": "Which is an example of protective organization?", "options": ["Bank", "Nigerian Police Forces", "Church", "School"], "correct": 1},
+    {"q": "Which is an example of protective organization?", "options": ["Club", "Armed Forces", "Mosque", "Company"], "correct": 1},
+    {"q": "Which organizations serve need for relaxation, ego, contact, identification?", "options": ["Government organizations", "Social organizations", "Protective organizations", "Religious organizations"], "correct": 1},
+    {"q": "Which are typical examples of social organizations?", "options": ["Police and Army", "Clubs, fraternities and teams", "Banks and Companies", "Courts and Government"], "correct": 1},
+    {"q": "Which type of organization includes service organizations?", "options": ["Formal only", "Principal objectives based", "Primary only", "Informal only"], "correct": 1},
+    {"q": "UNN is given as an example of what type of organization?", "options": ["Financial", "Educational", "Religious", "Governmental"], "correct": 1},
+    {"q": "CBN is given as an example of what type of organization?", "options": ["Educational", "Financial", "Religious", "Social"], "correct": 1},
+    {"q": "Ohaneze ndi Igbo is given as an example of what?", "options": ["Religious organization", "Cultural organization", "Government organization", "Educational organization"], "correct": 1},
+    {"q": "NNPC is given as an example of what?", "options": ["Financial organization", "Governmental organization", "Social organization", "Religious organization"], "correct": 1},
+    {"q": "What does NGO stand for?", "options": ["National Government Organization", "Non-Governmental Organization", "New Governmental Order", "National Growth Objective"], "correct": 1},
+    {"q": "Umu-ada refers to what in traditional organizations?", "options": ["Village sons", "Village daughters group", "Council of elders", "Warriors"], "correct": 1},
+    {"q": "Ndi Ichie refers to what?", "options": ["Warriors", "Council of elders", "Youth group", "Women group"], "correct": 1},
+    {"q": "Which is an example of peer-based organization?", "options": ["Federal Government", "School or class mates", "Police Force", "Bank"], "correct": 1},
+    {"q": "Gender-based organizations are listed as which number in the forms of organizations?", "options": ["7", "8", "9", "10"], "correct": 2},
+    {"q": "Inter-Governmental organizations are listed as which number?", "options": ["6", "7", "8", "9"], "correct": 2}
+];
+
+const quiz = {
+    answers: new Array(100).fill(null),
+    timerInterval: null,
+    elapsed: 0,
+
+    start() {
+        document.getElementById('start-screen').classList.remove('active');
+        document.getElementById('quiz-screen').classList.add('active');
+        document.getElementById('submit-bar').classList.add('show');
+        this.buildQuestions();
+        this.startTimer();
+        window.scrollTo(0, 0);
+    },
+
+    buildQuestions() {
+        const container = document.getElementById('questions-container');
+        container.innerHTML = '';
+        ALL_QUESTIONS.forEach((q, qi) => {
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            card.id = `card-${qi}`;
+
+            const letters = ['A', 'B', 'C', 'D'];
+
+            card.innerHTML = `
+                <div class="q-meta">
+                    <span class="q-num">Q${qi + 1}</span>
+                    <span class="q-badge" id="badge-${qi}" style="display:none"></span>
+                </div>
+                <p class="q-text">${q.q}</p>
+                <div class="options-grid" id="opts-${qi}">
+                    ${q.options.map((opt, oi) => `
+                        <button class="opt-btn" id="opt-${qi}-${oi}" onclick="quiz.select(${qi}, ${oi})">
+                            <span class="opt-letter">${letters[oi]}</span>
+                            <span>${opt}</span>
+                        </button>
+                    `).join('')}
+                </div>
+                <div class="feedback-msg" id="fb-${qi}"></div>
+            `;
+            container.appendChild(card);
+        });
+    },
+
+    select(qi, chosen) {
+        // Already answered
+        if (this.answers[qi] !== null) return;
+
+        this.answers[qi] = chosen;
+        const q = ALL_QUESTIONS[qi];
+        const isCorrect = chosen === q.correct;
+
+        // Disable all buttons for this question
+        for (let i = 0; i < 4; i++) {
+            const btn = document.getElementById(`opt-${qi}-${i}`);
+            btn.disabled = true;
+        }
+
+        const chosenBtn = document.getElementById(`opt-${qi}-${chosen}`);
+        const correctBtn = document.getElementById(`opt-${qi}-${q.correct}`);
+        const card = document.getElementById(`card-${qi}`);
+        const badge = document.getElementById(`badge-${qi}`);
+        const fb = document.getElementById(`fb-${qi}`);
+
+        if (isCorrect) {
+            chosenBtn.classList.add('correct-ans');
+            card.classList.add('answered-correct');
+            badge.textContent = '✓ Correct';
+            badge.className = 'q-badge correct';
+            badge.style.display = 'inline-block';
+            fb.className = 'feedback-msg correct show';
+            fb.innerHTML = '✓ &nbsp;Well done! That is the correct answer.';
+        } else {
+            chosenBtn.classList.add('wrong-ans');
+            correctBtn.classList.add('correct-ans');
+            card.classList.add('answered-wrong');
+            badge.textContent = '✗ Incorrect';
+            badge.className = 'q-badge wrong';
+            badge.style.display = 'inline-block';
+            fb.className = 'feedback-msg wrong show';
+            fb.innerHTML = `✗ &nbsp;Wrong! The correct answer is: <strong>${ALL_QUESTIONS[qi].options[q.correct]}</strong>`;
+        }
+
+        this.updateProgress();
+    },
+
+    updateProgress() {
+        const answered = this.answers.filter(a => a !== null).length;
+        const pct = (answered / 100) * 100;
+        document.getElementById('progress-fill').style.width = pct + '%';
+        document.getElementById('hd-answered').textContent = `${answered} / 100 answered`;
+        document.getElementById('bar-answered').textContent = answered;
+
+        const submitBtn = document.getElementById('submit-btn');
+        if (answered === 100) {
+            submitBtn.disabled = false;
+        } else {
+            submitBtn.disabled = true;
+        }
+    },
+
+    startTimer() {
+        this.elapsed = 0;
+        clearInterval(this.timerInterval);
+        this.timerInterval = setInterval(() => {
+            this.elapsed++;
+            const m = String(Math.floor(this.elapsed / 60)).padStart(2, '0');
+            const s = String(this.elapsed % 60).padStart(2, '0');
+            document.getElementById('timer-val').textContent = `${m}:${s}`;
+        }, 1000);
+    },
+
+    submit() {
+        clearInterval(this.timerInterval);
+        document.getElementById('quiz-screen').classList.remove('active');
+        document.getElementById('submit-bar').classList.remove('show');
+        document.getElementById('result-screen').classList.add('active');
+
+        const correct = this.answers.filter((a, i) => a === ALL_QUESTIONS[i].correct).length;
+        const wrong = 100 - correct;
+        const pct = correct;
+
+        const m = String(Math.floor(this.elapsed / 60)).padStart(2, '0');
+        const s = String(this.elapsed % 60).padStart(2, '0');
+
+        document.getElementById('r-correct').textContent = correct;
+        document.getElementById('r-wrong').textContent = wrong;
+        document.getElementById('r-time').textContent = `${m}:${s}`;
+        document.getElementById('r-frac').textContent = `${correct}/100`;
+
+        // Animate percentage
+        let cur = 0;
+        const target = pct;
+        const interval = setInterval(() => {
+            cur = Math.min(cur + 2, target);
+            document.getElementById('r-pct').textContent = cur + '%';
+            // Ring animation
+            const circumference = 376.99;
+            const offset = circumference - (cur / 100) * circumference;
+            document.getElementById('ring-fill').style.strokeDashoffset = offset;
+            if (cur >= target) clearInterval(interval);
+        }, 20);
+
+        // Color ring by score
+        const ring = document.getElementById('ring-fill');
+        if (pct >= 60) {
+            ring.style.stroke = 'var(--green)';
+            document.getElementById('r-title').textContent = 'Congratulations! 🎓';
+            document.getElementById('r-msg').textContent = 'You passed! Excellent work on Chapter 1.';
+            document.getElementById('r-icon').textContent = '🎓';
+            startConfetti();
+        } else {
+            ring.style.stroke = 'var(--red)';
+            document.getElementById('r-title').textContent = 'Keep Going! 📚';
+            document.getElementById('r-msg').textContent = `You scored ${pct}%. You need 60% to pass. Review and try again!`;
+            document.getElementById('r-icon').textContent = '📚';
+        }
+
+        window.scrollTo(0, 0);
+    },
+
+    restart() {
+        stopConfetti();
+        this.answers = new Array(100).fill(null);
+        clearInterval(this.timerInterval);
+        document.getElementById('result-screen').classList.remove('active');
+        document.getElementById('start-screen').classList.add('active');
+        document.getElementById('timer-val').textContent = '00:00';
+        document.getElementById('progress-fill').style.width = '0%';
+        document.getElementById('hd-answered').textContent = '0 / 100 answered';
+        document.getElementById('bar-answered').textContent = '0';
+        document.getElementById('submit-btn').disabled = true;
+        document.getElementById('ring-fill').style.strokeDashoffset = 376.99;
+        window.scrollTo(0, 0);
+    }
+};
+
+// ── Confetti ───────────────────────────────────────────────────
+const canvas = document.getElementById('confetti-canvas');
+const ctx = canvas.getContext('2d');
+let confettiId, particles = [];
+
+function resizeCanvas() { canvas.width = innerWidth; canvas.height = innerHeight; }
+window.addEventListener('resize', resizeCanvas); resizeCanvas();
+
+function mkParticle() {
+    return { x: Math.random()*canvas.width, y:-15, sz: Math.random()*9+4, vy: Math.random()*3+2, vx: Math.random()*2-1, rot: Math.random()*360, vr: Math.random()*8-4, color: `hsl(${Math.random()*360},100%,55%)` };
+}
+function animateConfetti() {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    if (particles.length < 180) particles.push(mkParticle());
+    particles.forEach((p,i) => {
+        p.y+=p.vy; p.x+=p.vx; p.rot+=p.vr;
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+        ctx.fillStyle=p.color; ctx.fillRect(-p.sz/2,-p.sz/2,p.sz,p.sz); ctx.restore();
+        if (p.y>canvas.height) particles[i]=mkParticle();
+    });
+    confettiId = requestAnimationFrame(animateConfetti);
+}
+function startConfetti() { particles=[]; animateConfetti(); }
+function stopConfetti() { cancelAnimationFrame(confettiId); ctx.clearRect(0,0,canvas.width,canvas.height); particles=[]; }
+</script>
+</body>
+</html>
